@@ -1,0 +1,8 @@
+{
+  "name": "step-blr",
+  "version": "1.0.0",
+  "description": "A community site for dancers in Bangalore. No dependencies.",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.js" }
+}

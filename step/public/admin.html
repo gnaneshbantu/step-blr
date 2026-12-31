@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STEP — moderation</title>
+<link rel="stylesheet" href="/styles.css">
+<style>body{display:block;background:var(--cream)}</style>
+</head>
+<body>
+<div class="admin" id="root"><div class="spinner">Loading</div></div>
+<div id="toast"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function ago(ts){const d=Math.floor((Date.now()-ts)/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'}
+let T=null;
+function toast(m){$('toast').innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(T);T=setTimeout(()=>$('toast').innerHTML='',3200)}
+
+async function api(path, body){
+  const res = await fetch(path, body ? {
+    method:'POST', credentials:'same-origin',
+    headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+  } : { credentials:'same-origin' });
+  const j = await res.json().catch(()=>null);
+  if(!res.ok) throw new Error((j&&j.error)||('Failed ('+res.status+')'));
+  return j||{};
+}
+
+async function load(){
+  try{
+    const d = await api('/api/admin/queue');
+    $('root').innerHTML = `
+      <h1>Moderation</h1>
+      <p class="muted" style="font-size:14px;margin:0 0 26px">Reports and pending posts. <a href="/">Back to STEP</a></p>
+
+      <h3 style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.5;margin:0 0 12px">
+        Open reports (${d.reports.length})</h3>
+      ${d.reports.length ? d.reports.map(r=>`
+        <div class="rep">
+          <div class="rsn">${esc(r.reason)}</div>
+          <div class="who">About ${esc(r.target.name)} · ${esc(r.target.email)} · reported by ${esc(r.by.name)} · ${esc(ago(r.at))}${r.target.suspended?' · SUSPENDED':''}</div>
+          ${r.note?`<div class="nt">${esc(r.note)}</div>`:''}
+          ${r.clips.length?`<div class="clipgrid" style="margin-top:14px;max-width:300px">
+            ${r.clips.map(c=>`<div class="cliptile ${c.status==='hidden'?'hidden-clip':''}">
+              <video src="/clips/${c.id}" controls preload="metadata"></video>
+              ${c.status==='hidden'?'<span class="flag">Hidden</span>':''}
+            </div>`).join('')}</div>
+            <div class="acts">${r.clips.filter(c=>c.status==='live').map(c=>
+              `<button class="btn danger" onclick="act('hide-clip','${c.id}')">Hide a clip</button>`).slice(0,1).join('')}</div>`:''}
+          <div class="acts">
+            <button class="btn ghost" onclick="act('close-report','${r.id}')">Close report</button>
+            ${r.target.suspended
+              ? `<button class="btn lime" onclick="suspend('${r.target.id}',false)">Un-suspend account</button>`
+              : `<button class="btn danger" onclick="suspend('${r.target.id}',true)">Suspend account</button>`}
+          </div>
+        </div>`).join('') : '<p class="muted" style="font-size:14px;margin-bottom:34px">Nothing to review.</p>'}
+
+      <h3 style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.5;margin:34px 0 12px">
+        Opportunities awaiting review (${d.opportunities.length})</h3>
+      ${d.opportunities.length ? d.opportunities.map(o=>`
+        <div class="rep">
+          <div class="rsn">${esc(o.title)}</div>
+          <div class="who">${esc(o.kind)}${o.paid?' · Paid':' · Free'} · by ${esc(o.by)} · ${esc(ago(o.at))}</div>
+          ${o.body?`<div class="nt">${esc(o.body)}</div>`:''}
+          ${o.when?`<div class="who">When: ${esc(o.when)}</div>`:''}
+          <div class="acts">
+            <button class="btn lime" onclick="opp('${o.id}','live')">Approve</button>
+            <button class="btn danger" onclick="opp('${o.id}','rejected')">Reject</button>
+          </div>
+        </div>`).join('') : '<p class="muted" style="font-size:14px">Nothing waiting.</p>'}
+    `;
+  }catch(e){
+    $('root').innerHTML = `<h1>Moderation</h1><p class="muted">${esc(e.message)}</p><p><a href="/">Back to STEP</a></p>`;
+  }
+}
+async function act(action,id){ try{ await api('/api/admin/'+action,{id}); toast('Done.'); load() }catch(e){ toast(e.message) } }
+async function suspend(id,value){ try{ await api('/api/admin/suspend',{id,value}); toast(value?'Account suspended.':'Account restored.'); load() }catch(e){ toast(e.message) } }
+async function opp(id,status){ try{ await api('/api/admin/opportunity',{id,status}); toast('Done.'); load() }catch(e){ toast(e.message) } }
+load();
+</script>
+</body>
+</html>
