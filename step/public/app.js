@@ -7,7 +7,7 @@ let ME = null;               // my account, or null when signed out
 let COUNTS = { requests: 0, unreadMessages: 0, unreadNotifications: 0 };
 let BLOCKED = [];
 let route = { tab: 'discover', view: null, param: null };
-let filters = { q: '', styles: [], levels: [], collabs: [] };
+let filters = { q: '', styles: [], levels: [], collabs: [], areas: [] };
 let sheet = null;
 let draft = null;
 let page = { loading: false, data: null };
@@ -124,6 +124,7 @@ function filterQuery() {
   filters.styles.forEach(s => p.append('style', s));
   filters.levels.forEach(s => p.append('level', s));
   filters.collabs.forEach(s => p.append('collab', s));
+  filters.areas.forEach(s => p.append('area', s));
   return p.toString();
 }
 
@@ -200,7 +201,7 @@ function testLogin() {
 /* ---------------- discover ---------------- */
 function viewDiscover() {
   const d = page.data || { dancers: [], total: 0 };
-  const active = filters.styles.length + filters.levels.length + filters.collabs.length;
+  const active = filters.styles.length + filters.levels.length + filters.collabs.length + filters.areas.length;
   return `
   <div class="hdr">
     <div class="eyebrow">Bangalore</div>
@@ -216,6 +217,7 @@ function viewDiscover() {
     <button class="chip ${filters.styles.length ? 'on' : ''}" onclick="openFilter('styles')">Style${filters.styles.length ? ' · ' + filters.styles.length : ''}</button>
     <button class="chip ${filters.levels.length ? 'on' : ''}" onclick="openFilter('levels')">Level${filters.levels.length ? ' · ' + filters.levels.length : ''}</button>
     <button class="chip ${filters.collabs.length ? 'on' : ''}" onclick="openFilter('collabs')">Looking for${filters.collabs.length ? ' · ' + filters.collabs.length : ''}</button>
+    <button class="chip ${filters.areas.length ? 'on' : ''}" onclick="openFilter('areas')">Area${filters.areas.length ? ' · ' + filters.areas.length : ''}</button>
     ${active ? `<button class="chip" onclick="clearFilters()">Clear</button>` : ''}
   </div>
   <div class="grid">${d.dancers.length ? d.dancers.map(cardHTML).join('')
@@ -247,10 +249,10 @@ function cardHTML(u) {
   </button>`;
 }
 function emptyHTML(big, p) { return `<div class="empty"><div class="big">${esc(big)}</div><p>${esc(p)}</p></div>` }
-function clearFilters() { filters = { q: filters.q, styles: [], levels: [], collabs: [] }; reload() }
+function clearFilters() { filters = { q: filters.q, styles: [], levels: [], collabs: [], areas: [] }; reload() }
 function openFilter(key) {
-  const opts = key === 'styles' ? CFG.styles : key === 'levels' ? CFG.levels : CFG.collabs;
-  const title = key === 'styles' ? 'Dance styles' : key === 'levels' ? 'Experience level' : 'Open to';
+  const opts = key === 'styles' ? CFG.styles : key === 'levels' ? CFG.levels : key === 'areas' ? CFG.areas : CFG.collabs;
+  const title = key === 'styles' ? 'Dance styles' : key === 'levels' ? 'Experience level' : key === 'areas' ? 'Area' : 'Open to';
   sheet = { kind: 'multi', key, title, opts };
   renderLayer();
 }
