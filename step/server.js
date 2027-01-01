@@ -484,7 +484,8 @@ async function handleAuthed(req, res, url, me) {
       q: url.searchParams.get('q') || '',
       styles: url.searchParams.getAll('style'),
       levels: url.searchParams.getAll('level'),
-      collabs: url.searchParams.getAll('collab')
+      collabs: url.searchParams.getAll('collab'),
+      areas: url.searchParams.getAll('area')
     });
     return json(res, 200, {
       total: list.length,
