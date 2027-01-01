@@ -211,19 +211,22 @@ function discoverDancers(viewerId, f = {}) {
       AND EXISTS (SELECT 1 FROM clips c WHERE c.user_id = u.id AND c.status='live')
       AND u.styles != '[]'
       AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.by_id=? AND b.target_id=u.id)
-                                          OR (b.by_id=u.id AND b.target_id=?))
-    AND NOT EXISTS (SELECT 1 FROM connections c WHERE c.status='accepted'
-                      AND ((c.from_id=? AND c.to_id=u.id) OR (c.from_id=u.id AND c.to_id=?)))
+                                                OR (b.by_id=u.id AND b.target_id=?))
+      AND NOT EXISTS (SELECT 1 FROM connections c WHERE c.status='accepted'
+                        AND ((c.from_id=? AND c.to_id=u.id) OR (c.from_id=u.id AND c.to_id=?)))
     ORDER BY u.created_at DESC
   `).all(viewerId, viewerId, viewerId, viewerId, viewerId);
 
   const q = (f.q || '').trim().toLowerCase();
-  const styles = f.styles || [], levels = f.levels || [], collabs = f.collabs || [];
+  const styles = f.styles || [], levels = f.levels || [], collabs = f.collabs || [], areas = f.areas || [];
 
   return rows.map(shapeUser).filter(u => {
     if (styles.length && !u.styles.some(s => styles.includes(s))) return false;
     if (levels.length && !levels.includes(u.level)) return false;
     if (collabs.length && !u.collabs.some(c => collabs.includes(c))) return false;
+    /* Area is only filterable if the dancer has chosen to show it — can't
+       filter by something they've hidden. */
+    if (areas.length && !(u.privacy.area && areas.includes(u.area))) return false;
     if (q) {
       const hay = [u.name, ...u.styles, ...u.collabs, u.privacy.area ? u.area : '']
         .join(' ').toLowerCase();
