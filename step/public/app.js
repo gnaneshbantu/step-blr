@@ -357,21 +357,56 @@ function pickClip() {
   };
   fp.click();
 }
-async function uploadClip(file) {
-  toast('Uploading and shrinking your clip…');
-  try {
-    const res = await fetch('/api/clips', {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': file.type || 'video/mp4' },
-      body: file
-    });
-    const body = await res.json().catch(() => null);
-    if (!res.ok) throw new Error((body && body.error) || 'Upload failed.');
-    if (draft) draft.clips = body.clips;
-    ME.clips = body.clips;
-    render();
-    toast('Clip added.');
-  } catch (e) { toast(e.message) }
+/* Two phases, because they fail differently and feel different:
+   bytes going up (measurable) and the server shrinking the clip (not). */
+function showProgress(pct, processing) {
+  clearTimeout(toastTimer);           /* or a stale toast timer wipes this */
+  $('toast').innerHTML = `<div class="uploading">
+    <div class="ulabel">${processing ? 'Processing your clip…' : 'Uploading… ' + pct + '%'}</div>
+    <div class="ubar"><i class="${processing ? 'indet' : ''}"${processing ? '' : ` style="width:${pct}%"`}></i></div>
+    <div class="uhint">${processing
+      ? 'Shrinking it and removing location data. This takes a few seconds.'
+      : 'Keep this page open.'}</div>
+  </div>`;
+}
+function hideProgress() { $('toast').innerHTML = '' }
+
+/** fetch() cannot report upload progress, so this one request uses XHR. */
+function uploadClip(file) {
+  return new Promise(resolve => {
+    showProgress(0, false);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/clips');
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
+
+    xhr.upload.onprogress = e => {
+      if (!e.lengthComputable) return;
+      const pct = Math.round((e.loaded / e.total) * 100);
+      /* At 100% the bytes are all sent but the server is still working. */
+      showProgress(pct, pct >= 100);
+    };
+    xhr.upload.onload = () => showProgress(100, true);
+
+    xhr.onload = () => {
+      hideProgress();
+      let body = null;
+      try { body = JSON.parse(xhr.responseText) } catch { body = null }
+      if (xhr.status >= 200 && xhr.status < 300 && body && body.clips) {
+        if (draft) draft.clips = body.clips;
+        ME.clips = body.clips;
+        render();
+        toast('Clip added.');
+      } else {
+        toast((body && body.error) || `Upload failed (${xhr.status}). Try again.`);
+      }
+      resolve();
+    };
+    xhr.onerror = () => { hideProgress(); toast('Upload failed — check your connection.'); resolve() };
+    xhr.ontimeout = () => { hideProgress(); toast('Upload timed out. Try a shorter clip.'); resolve() };
+    xhr.onabort = () => { hideProgress(); resolve() };
+    xhr.send(file);
+  });
 }
 
 /* ---------------- instagram ---------------- */
@@ -606,9 +641,9 @@ function viewEdit() {
   /* Hidden clips still take a slot, so the grid stays one row of three. */
   const slots = Math.max(0, CFG.maxClips - (draft.clips || []).length);
   return `
-  <div class="hdr">
+  <div class="hdr stack">
     <button class="back" onclick="draft=null;go('profile')">← Cancel</button>
-    <h1 class="display" style="margin-top:10px">Your<br>profile</h1>
+    <h1 class="display" style="margin-top:6px">Your profile</h1>
   </div>
   <div class="sec">
     <div class="flabel">Dance clips · ${live.length} of ${CFG.maxClips}</div>
