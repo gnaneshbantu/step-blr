@@ -1,5 +1,5 @@
 'use strict';
-/* STEP — community platform for dancers in Bangalore.
+/* Discover Dance BLR — community platform for dancers in Bengaluru.
    Zero npm packages. Run with:  node server.js
    Settings come from the .env file next to this script. */
 
@@ -31,6 +31,9 @@ const MAX_UPLOAD_MB    = Number(process.env.MAX_UPLOAD_MB || 150);
 const MAX_CLIP_SECONDS = Number(process.env.MAX_CLIP_SECONDS || 30);
 const MAX_CLIPS        = 3;
 const MAX_IG_POSTS     = 3;
+/* Clips being uploaded or waiting to encode. Past this we turn people away
+   with a clear message instead of making them wait behind a long queue. */
+const MAX_CLIP_JOBS    = Number(process.env.MAX_CLIP_JOBS || 6);
 const REQ_LIMIT_PER_DAY= Number(process.env.REQUESTS_PER_DAY || 15);
 const SESSION_DAYS     = 30;
 
@@ -150,10 +153,10 @@ const asArray = (v, allowed, max) =>
   (Array.isArray(v) ? v : []).map(String).filter(x => allowed.includes(x)).slice(0, max);
 
 /* Reference lists — the browser reads these so both sides always agree. */
-const STYLES = ['Hip Hop','Contemporary','Classical','Bollywood','Breaking','Popping','Locking','Krump','House','Salsa','Heels','Jazz Funk','Ballet','Afro','Waacking','Open style'];
-const LEVELS = ['Beginner','Intermediate','Advanced','Professional'];
-const COLLABS = ['Reels & content','Music videos','Competitions & battles','Workshops','Choreography projects','Dance films','Practice partner','Teaching','Flash mobs','Theatre'];
-const AREAS = ['Indiranagar','Koramangala','HSR Layout','Jayanagar','JP Nagar','Whitefield','Malleshwaram','Rajajinagar','Hebbal','Electronic City','Basavanagudi','Banashankari','Bellandur','Yelahanka','Sadashivanagar','Marathahalli'];
+const STYLES = ['Hip Hop','Contemporary','Classical','Bollywood','Breaking','Popping','Krump','House','Salsa','Heels','Afro','Waacking','Open style'];
+const LEVELS = ['Beginner','Intermediate','Advanced'];
+const COLLABS = ['Reels & content','Music videos','Competitions & battles','Workshops','Practice partner','Flash mobs'];
+const AREAS = ['Indiranagar','Koramangala','HSR Layout','Jayanagar','JP Nagar','Whitefield','Malleshwaram','Rajajinagar','Hebbal','Electronic City','Vasanth Nagar','KR Puram','Yelahanka'];
 const OPP_KINDS = ['Gig','Workshop','Event'];
 const REPORT_REASONS = ['Harassment or abusive messages','Fake profile or impersonation','Clip is sexual or inappropriate','Clip is not this person dancing','Asking for money','Spam or scam opportunity','Something else'];
 
@@ -191,6 +194,23 @@ async function transcode(inFile, outFile, crf, maxWidth) {
     outFile
   ]);
 }
+/* ------------------------------------------------------------------ */
+/* encode queue — one ffmpeg at a time                                  */
+/* ------------------------------------------------------------------ */
+/* ffmpeg saturates this machine, so two clips encoding at once makes
+   the whole site slow for everyone, not just the people uploading.
+   Each encode waits for the one before it. Uploads still arrive in
+   parallel — only the CPU-heavy part is queued. */
+let encodeChain = Promise.resolve();
+let clipJobs = 0;
+
+function queueEncode(job) {
+  /* .then(job, job) so one failed encode does not stall the queue. */
+  const running = encodeChain.then(job, job);
+  encodeChain = running.then(() => {}, () => {});
+  return running;
+}
+
 /* ------------------------------------------------------------------ */
 /* Google sign-in                                                       */
 /* ------------------------------------------------------------------ */
@@ -428,44 +448,62 @@ async function handleAuthed(req, res, url, me) {
       });
     }
 
+    /* Cap how many clips can be in the pipe at once, so a rush does not
+       leave the last person waiting ten minutes with no feedback. */
+    if (clipJobs >= MAX_CLIP_JOBS) {
+      return json(res, 503, {
+        error: 'Too many clips are being processed right now. Give it a minute and try again.'
+      });
+    }
+
     const stamp = D.newId();
     const tmp = path.join(D.CLIP_DIR, `tmp-${stamp}`);
     const out = path.join(D.CLIP_DIR, `${stamp}.mp4`);
 
+    clipJobs++;
     try {
       /* Straight to disk — we shrink it afterwards, so the upload may be large. */
       const received = await streamBodyToFile(req, tmp, uploadLimit);
       if (!received) return json(res, 400, { error: 'No video received.' });
 
-      const duration = await probeDuration(tmp);
-      if (duration === null) {
-        return json(res, 400, { error: 'That file could not be read as a video.' });
-      }
-      if (duration > MAX_CLIP_SECONDS + 1) {
-        return json(res, 400, {
-          error: `That clip is ${Math.round(duration)} seconds. Clips must be ${MAX_CLIP_SECONDS} seconds or shorter.`
-        });
-      }
+      /* Probing and shrinking both cost CPU, so they go through the queue. */
+      const result = await queueEncode(async () => {
+        const duration = await probeDuration(tmp);
+        if (duration === null) {
+          return { status: 400, error: 'That file could not be read as a video.' };
+        }
+        if (duration > MAX_CLIP_SECONDS + 1) {
+          return {
+            status: 400,
+            error: `That clip is ${Math.round(duration)} seconds. Clips must be ${MAX_CLIP_SECONDS} seconds or shorter.`
+          };
+        }
 
-      /* Shrink and strip metadata. Each pass tries harder: lower quality,
-         then a smaller frame, until the result fits under the limit. */
-      let ok = false;
-      for (const [crf, width] of [[28, 720], [32, 720], [36, 540], [40, 480]]) {
-        const r = await transcode(tmp, out, crf, width);
-        if (r.code !== 0 || !fs.existsSync(out)) break;
-        if (fs.statSync(out).size <= limit) { ok = true; break }
-      }
-      if (!ok) {
-        if (fs.existsSync(out)) fs.unlinkSync(out);
-        return json(res, 400, {
-          error: `We could not get that clip under ${MAX_CLIP_MB} MB. Try a shorter clip or a lower recording quality.`
-        });
-      }
+        /* Shrink and strip metadata. Each pass tries harder: lower quality,
+           then a smaller frame, until the result fits under the limit. */
+        let ok = false;
+        for (const [crf, width] of [[28, 720], [32, 720], [36, 540], [40, 480]]) {
+          const r = await transcode(tmp, out, crf, width);
+          if (r.code !== 0 || !fs.existsSync(out)) break;
+          if (fs.statSync(out).size <= limit) { ok = true; break }
+        }
+        if (!ok) {
+          if (fs.existsSync(out)) fs.unlinkSync(out);
+          return {
+            status: 400,
+            error: `We could not get that clip under ${MAX_CLIP_MB} MB. Try a shorter clip or a lower recording quality.`
+          };
+        }
+        return { duration };
+      });
+
+      if (result.error) return json(res, result.status, { error: result.error });
 
       const bytes = fs.statSync(out).size;
-      const clip = D.addClip(me.id, path.basename(out), duration, bytes);
+      const clip = D.addClip(me.id, path.basename(out), result.duration, bytes);
       return json(res, 200, { clip, clips: D.clipsFor(me.id, true) });
     } finally {
+      clipJobs--;
       if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
     }
   }
@@ -495,7 +533,12 @@ async function handleAuthed(req, res, url, me) {
         return {
           id: pub.id, name: pub.name, photo: pub.photo, styles: pub.styles,
           level: pub.level, area: pub.area, clipCount: u.clipCount,
-          connection: c ? c.status : null
+          instagram: pub.instagram,
+          /* First live clip, so the card can show a frame from it. */
+          clipId: (D.clipsFor(u.id, false)[0] || {}).id || null,
+          connection: c ? c.status : null,
+          /* Who asked: a request they sent me must not read as one I sent. */
+          connMine: c ? c.from_id === me.id : false
         };
       })
     });
@@ -664,7 +707,7 @@ async function handleAuthed(req, res, url, me) {
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`\n  STEP is running at ${BASE_URL}`);
+  console.log(`\n  Discover Dance BLR is running at ${BASE_URL}`);
   console.log(`  Listening on ${HOST}:${PORT}`);
   console.log(`  Google sign-in: ${GOOGLE_READY ? 'configured' : 'NOT configured (see README step 3)'}`);
   if (ALLOW_TEST_LOGIN) console.log(`  Test login ON: ${BASE_URL}/auth/test?email=you@example.com&name=You`);
