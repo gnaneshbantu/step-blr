@@ -176,24 +176,15 @@ function navHTML() {
 
 /* ---------------- signed out ---------------- */
 function renderAuth() {
-  const testBox = CFG && CFG.testLogin ? `
-    <div class="authcard" style="margin-top:14px">
-      <div class="eyebrow" style="margin-bottom:9px">Local testing</div>
-      <label class="f"><span>Email</span><input class="inp" id="t_email" placeholder="you@example.com"></label>
-      <label class="f"><span>Name</span><input class="inp" id="t_name" placeholder="Your name"></label>
-      <button class="btn ghost" onclick="testLogin()">Sign in without Google</button>
-      <div class="note">Only works because ALLOW_TEST_LOGIN=1 is set. Turn it off before you go live.</div>
-    </div>` : '';
-
   const googleBtn = CFG && CFG.googleReady
     ? `<a class="btn gbtn" href="/auth/google"><span class="g">G</span> Continue with Google</a>`
     : `<button class="btn gbtn" disabled><span class="g">G</span> Continue with Google</button>
-       <div class="err" style="margin-top:14px;margin-bottom:0">Google sign-in is not set up yet. Follow step 3 in README.md.</div>`;
+       <div class="err" style="margin-top:14px;margin-bottom:0">Sign-in is unavailable right now. Please try again shortly.</div>`;
 
   $('view').innerHTML = `
   <div class="auth">
-    <div class="mark">Discover<br>Dance <em>BLR</em></div>
-    <p class="tag">Where dancers in Bengaluru find each other. Partners, crews, collaborators, work.</p>
+    <div class="mark">Discover<br>Dance<br><em>BLR</em></div>
+    <p class="lede">Where dancers in Bengaluru find each other. Partners, crews, collaborators, work.</p>
     <div class="authcard">
       <div class="eyebrow" style="margin-bottom:9px">One tap · no password</div>
       <div style="font-weight:800;font-size:23px;letter-spacing:-.03em;line-height:1.15;margin-bottom:18px;color:var(--txt)">Sign in with your<br>Google account</div>
@@ -201,14 +192,7 @@ function renderAuth() {
       <div class="note">We receive only your name, email and profile photo. No password, no OTP, no phone number.
         <a href="/privacy.html" style="display:inline-block;margin-top:8px">Privacy policy</a></div>
     </div>
-    ${testBox}
   </div>`;
-}
-function testLogin() {
-  const email = ($('t_email').value || '').trim();
-  const name = ($('t_name').value || '').trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Enter a valid email address.');
-  location.href = `/auth/test?email=${encodeURIComponent(email)}&name=${encodeURIComponent(name)}`;
 }
 
 /* ---------------- discover ---------------- */
