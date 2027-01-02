@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>STEP — moderation</title>
+<title>Discover Dance BLR — moderation</title>
 <link rel="stylesheet" href="/styles.css">
 <style>body{display:block;background:var(--cream)}</style>
 </head>
@@ -33,7 +33,7 @@ async function load(){
     const d = await api('/api/admin/queue');
     $('root').innerHTML = `
       <h1>Moderation</h1>
-      <p class="muted" style="font-size:14px;margin:0 0 26px">Reports and pending posts. <a href="/">Back to STEP</a></p>
+      <p class="muted" style="font-size:14px;margin:0 0 26px">Reports and pending posts. <a href="/">Back to the app</a></p>
 
       <h3 style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.5;margin:0 0 12px">
         Open reports (${d.reports.length})</h3>
@@ -72,7 +72,7 @@ async function load(){
         </div>`).join('') : '<p class="muted" style="font-size:14px">Nothing waiting.</p>'}
     `;
   }catch(e){
-    $('root').innerHTML = `<h1>Moderation</h1><p class="muted">${esc(e.message)}</p><p><a href="/">Back to STEP</a></p>`;
+    $('root').innerHTML = `<h1>Moderation</h1><p class="muted">${esc(e.message)}</p><p><a href="/">Back to the app</a></p>`;
   }
 }
 async function act(action,id){ try{ await api('/api/admin/'+action,{id}); toast('Done.'); load() }catch(e){ toast(e.message) } }
