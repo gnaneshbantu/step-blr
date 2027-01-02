@@ -152,7 +152,7 @@ function upsertGoogleUser({ sub, email, name, picture }, adminEmails) {
   const id = newId();
   const isAdmin = adminEmails.includes(String(email).toLowerCase()) ? 1 : 0;
   qInsertUser.run(id, sub, email, name || email.split('@')[0], picture || null, isAdmin, now());
-  addNotification(id, 'Welcome to STEP. Add a dance clip and your styles — your profile stays hidden until you do.');
+  addNotification(id, 'Welcome to Discover Dance BLR. Add a dance clip and your styles — your profile stays hidden until you do.');
   return getUser(id);
 }
 
@@ -394,7 +394,7 @@ function liveOpportunities() {
     .all().map(o => ({
       id: o.id, kind: o.kind, title: o.title, body: o.body, when: o.when_text,
       paid: !!o.paid, tags: J(o.tags, []), at: o.created_at,
-      by: o.posted_by ? (getUser(o.posted_by)?.name || 'A dancer') : 'STEP'
+      by: o.posted_by ? (getUser(o.posted_by)?.name || 'A dancer') : 'Discover Dance BLR'
     }));
 }
 function pendingOpportunities() {
@@ -402,7 +402,7 @@ function pendingOpportunities() {
     .all().map(o => ({
       id: o.id, kind: o.kind, title: o.title, body: o.body, when: o.when_text,
       paid: !!o.paid, tags: J(o.tags, []), at: o.created_at,
-      by: o.posted_by ? (getUser(o.posted_by)?.name || 'A dancer') : 'STEP'
+      by: o.posted_by ? (getUser(o.posted_by)?.name || 'A dancer') : 'Discover Dance BLR'
     }));
 }
 function addOpportunity(userId, o) {
