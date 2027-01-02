@@ -58,7 +58,7 @@ h2.display{font-size:26px;margin:0}
 .auth .mark em{
   font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
 }
-.auth p.tag{font-size:15.5px;line-height:1.55;color:var(--txt-2);max-width:20em;margin:16px 0 0}
+.auth p.lede{font-size:15.5px;line-height:1.55;color:var(--txt-2);max-width:20em;margin:16px 0 0}
 .authcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;margin-top:30px}
 
 /* ---------- forms ---------- */
