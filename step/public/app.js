@@ -1,5 +1,6 @@
 'use strict';
-/* STEP front end. Talks to the server over /api/*. No build step, no frameworks. */
+/* Discover Dance BLR front end. Talks to the server over /api/*.
+   No build step, no frameworks. Styling lives in /styles.css. */
 
 /* ---------------- state ---------------- */
 let CFG = null;              // settings + lists from the server
@@ -15,6 +16,17 @@ let oppFilter = 'All';
 let searchTimer = null;
 
 const $ = id => document.getElementById(id);
+
+/* Inline SVG so there is no icon font to load. */
+const ICON = {
+  compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.2 5.1-5.1 2.2 2.2-5.1z" fill="currentColor" stroke="none"/></svg>',
+  connect: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h13L13 5"/><path d="M20.5 15.5h-13L11 19"/></svg>',
+  gigs:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.8 5.8l12.4 12.4M18.2 5.8 5.8 18.2"/></svg>',
+  bell:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.5a6 6 0 1 0-12 0c0 6.5-2.5 6.5-2.5 8.5h17c0-2-2.5-2-2.5-8.5"/><path d="M10.2 20.5a2.2 2.2 0 0 0 3.6 0"/></svg>',
+  person:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.7"/><path d="M4.8 20c0-4 3.3-6.3 7.2-6.3S19.2 16 19.2 20"/></svg>',
+  tune:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 8h14M7.5 12.5h9M10.5 17h3"/></svg>',
+  play:    '<svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5.2v13.6L19 12z"/></svg>'
+};
 
 /* ---------------- helpers ---------------- */
 function esc(s) {
@@ -154,11 +166,11 @@ function navHTML() {
     <span class="ic">${ic}</span><span class="lb">${lb}</span>
     ${badge ? `<span class="badge">${badge > 9 ? '9+' : badge}</span>` : ''}</button>`;
   return `<nav class="nav">
-    ${item('discover', '◉', 'Discover', 0)}
-    ${item('connections', '⇄', 'Connect', connectBadge)}
-    ${item('opps', '✦', 'Gigs', 0)}
-    ${item('alerts', '!', 'Alerts', COUNTS.unreadNotifications)}
-    ${item('profile', '☺', 'You', 0)}
+    ${item('discover', ICON.compass, 'Discover', 0)}
+    ${item('connections', ICON.connect, 'Connect', connectBadge)}
+    ${item('opps', ICON.gigs, 'Gigs', 0)}
+    ${item('alerts', ICON.bell, 'Alerts', COUNTS.unreadNotifications)}
+    ${item('profile', ICON.person, 'You', 0)}
   </nav>`;
 }
 
@@ -180,13 +192,14 @@ function renderAuth() {
 
   $('view').innerHTML = `
   <div class="auth">
-    <div class="mark">STEP<br><em>BLR</em></div>
-    <p class="tag">Where dancers in Bangalore find each other. Partners, crews, collaborators, work.</p>
+    <div class="mark">Discover<br>Dance <em>BLR</em></div>
+    <p class="tag">Where dancers in Bengaluru find each other. Partners, crews, collaborators, work.</p>
     <div class="authcard">
       <div class="eyebrow" style="margin-bottom:9px">One tap · no password</div>
-      <div style="font-weight:900;font-size:25px;letter-spacing:-.035em;line-height:1.08;margin-bottom:18px">Sign in with your<br>Google account</div>
+      <div style="font-weight:800;font-size:23px;letter-spacing:-.03em;line-height:1.15;margin-bottom:18px;color:var(--txt)">Sign in with your<br>Google account</div>
       ${googleBtn}
-      <div class="note">STEP receives only your name, email and profile photo. No password, no OTP, no phone number.</div>
+      <div class="note">We receive only your name, email and profile photo. No password, no OTP, no phone number.
+        <a href="/privacy.html" style="display:inline-block;margin-top:8px">Privacy policy</a></div>
     </div>
     ${testBox}
   </div>`;
@@ -201,12 +214,12 @@ function testLogin() {
 /* ---------------- discover ---------------- */
 function viewDiscover() {
   const d = page.data || { dancers: [], total: 0 };
-  const active = filters.styles.length + filters.levels.length + filters.collabs.length + filters.areas.length;
+  const active = filters.areas.length + filters.styles.length + filters.collabs.length;
   return `
   <div class="hdr">
-    <div class="eyebrow">Bangalore</div>
-    <h1 class="display">Find your<br>people</h1>
-    <div class="sub">${d.total} dancer${d.total === 1 ? '' : 's'} you can discover</div>
+    <h1 class="display">Discover</h1>
+    <button class="iconbtn" onclick="openFilters()" aria-label="Filters">
+      ${ICON.tune}${active ? `<span class="fcount">${active}</span>` : ''}</button>
   </div>
   <div class="searchwrap">
     <div class="search"><span style="opacity:.4">⌕</span>
@@ -214,11 +227,8 @@ function viewDiscover() {
     </div>
   </div>
   <div class="filterbar">
-    <button class="chip ${filters.styles.length ? 'on' : ''}" onclick="openFilter('styles')">Style${filters.styles.length ? ' · ' + filters.styles.length : ''}</button>
-    <button class="chip ${filters.levels.length ? 'on' : ''}" onclick="openFilter('levels')">Level${filters.levels.length ? ' · ' + filters.levels.length : ''}</button>
-    <button class="chip ${filters.collabs.length ? 'on' : ''}" onclick="openFilter('collabs')">Looking for${filters.collabs.length ? ' · ' + filters.collabs.length : ''}</button>
-    <button class="chip ${filters.areas.length ? 'on' : ''}" onclick="openFilter('areas')">Area${filters.areas.length ? ' · ' + filters.areas.length : ''}</button>
-    ${active ? `<button class="chip" onclick="clearFilters()">Clear</button>` : ''}
+    ${active ? `<button class="chip" onclick="clearFilters()">Clear filters</button>` : ''}
+    <span class="count">${d.total} dancer${d.total === 1 ? '' : 's'}</span>
   </div>
   <div class="grid">${d.dancers.length ? d.dancers.map(cardHTML).join('')
     : emptyHTML('Nobody here yet', active || filters.q
@@ -233,29 +243,40 @@ function onSearch(v) {
   }, 250);
 }
 function cardHTML(u) {
-  return `<button class="card" onclick="go('${route.tab}','dancer','${u.id}')">
-    ${faceHTML(u, 'ph')}
-    <div class="body">
-      <div class="nm">${esc(u.name)}</div>
-      ${u.level ? `<div class="lv">${esc(u.level)}</div>` : ''}
-      <div class="taglist">
-        ${u.styles.slice(0, 3).map(s => `<span class="tag">${esc(s)}</span>`).join('')}
-        ${u.styles.length > 3 ? `<span class="tag">+${u.styles.length - 3}</span>` : ''}
-        ${u.connection === 'accepted' ? '<span class="tag lime">Connected</span>' : ''}
-      </div>
-      <div class="taglist"><span class="tag clip">▶ ${u.clipCount} clip${u.clipCount === 1 ? '' : 's'}</span></div>
-      <div class="where">${u.area ? esc(u.area) : 'Area hidden'}</div>
+  const open = `go('${route.tab}','dancer','${u.id}')`;
+  const action = u.connection === 'accepted'
+    ? `<button class="btn-connect done" onclick="go('connections','chat','${u.id}')">Message</button>`
+    : u.connection === 'pending'
+      ? (u.connMine
+          ? `<span class="btn-connect done">Requested</span>`
+          : `<button class="btn-connect" onclick="${open}">Respond</button>`)
+      : `<button class="btn-connect" onclick="sendRequest('${u.id}')">Connect</button>`;
+  /* #t=1 asks the browser for the frame one second in, which is past the
+     blur and exposure wobble at the very start of a phone recording. */
+  const preview = u.clipId
+    ? `<video src="/clips/${u.clipId}#t=1" muted playsinline preload="metadata"></video>`
+    : `<div class="initials">${esc(initials(u.name))}</div>`;
+  return `<article class="dcard">
+    <div class="dtags">
+      ${u.styles.slice(0, 2).map(s => `<span class="tag lime">${esc(s)}</span>`).join('')}
+      <span class="tag">${u.area ? esc(u.area) : 'Area hidden'}</span>
     </div>
-  </button>`;
+    <div class="clipbox" onclick="${u.clipId ? `playClip('${u.clipId}',${attr(u.name)},false)` : open}">
+      ${preview}<span class="playring">${ICON.play}</span>
+    </div>
+    <div class="dfoot">
+      ${faceHTML(u, 'face')}
+      <div class="who" onclick="${open}">
+        <div class="nm">${esc(u.name)}</div>
+        <div class="sub">${u.instagram ? '@' + esc(u.instagram) + ' · ' : ''}${u.clipCount} clip${u.clipCount === 1 ? '' : 's'}</div>
+      </div>
+      ${action}
+    </div>
+  </article>`;
 }
 function emptyHTML(big, p) { return `<div class="empty"><div class="big">${esc(big)}</div><p>${esc(p)}</p></div>` }
 function clearFilters() { filters = { q: filters.q, styles: [], levels: [], collabs: [], areas: [] }; reload() }
-function openFilter(key) {
-  const opts = key === 'styles' ? CFG.styles : key === 'levels' ? CFG.levels : key === 'areas' ? CFG.areas : CFG.collabs;
-  const title = key === 'styles' ? 'Dance styles' : key === 'levels' ? 'Experience level' : key === 'areas' ? 'Area' : 'Open to';
-  sheet = { kind: 'multi', key, title, opts };
-  renderLayer();
-}
+function openFilters() { sheet = { kind: 'filters' }; renderLayer() }
 
 /* ---------------- dancer detail ---------------- */
 function viewDancer() {
@@ -314,7 +335,7 @@ async function connAction(connId, action) {
 function clipTileHTML(c, name, editing) {
   const hidden = c.status === 'hidden';
   return `<div class="cliptile ${hidden ? 'hidden-clip' : ''}" onclick="playClip('${c.id}',${attr(name)},${hidden})">
-    <video src="/clips/${c.id}#t=0.1" muted playsinline preload="metadata"></video>
+    <video src="/clips/${c.id}#t=1" muted playsinline preload="metadata"></video>
     <div class="play">▶</div><div class="dur">${secs(c.duration)}</div>
     ${hidden ? '<span class="flag">Hidden</span>' : ''}
     ${editing ? `<span class="clipx" onclick="event.stopPropagation();removeClip('${c.id}')">✕</span>` : ''}
@@ -400,10 +421,7 @@ function viewConnections() {
     <div class="acts">${acts}</div></div>`;
 
   return `
-  <div class="hdr">
-    <div class="eyebrow">Your network</div>
-    <h1 class="display">Connections</h1>
-  </div>
+  <div class="hdr"><h1 class="display">Connect</h1></div>
   <div class="stats">
     <div class="stat"><div class="n">${d.accepted.length}</div><div class="l">Connected</div></div>
     <div class="stat"><div class="n">${d.incoming.length}</div><div class="l">Requests</div></div>
@@ -476,10 +494,7 @@ function viewOpps() {
   const kinds = ['All'].concat(CFG.oppKinds);
   const list = all.filter(o => oppFilter === 'All' || o.kind === oppFilter);
   return `
-  <div class="hdr">
-    <div class="eyebrow">Bangalore</div>
-    <h1 class="display">Opportunities</h1>
-  </div>
+  <div class="hdr"><h1 class="display">Gigs</h1></div>
   <div class="chips">${kinds.map(k => `<button class="chip ${oppFilter === k ? 'on' : ''}" onclick="oppFilter='${k}';render()">${esc(k)}</button>`).join('')}</div>
   <div class="banner">Never pay to audition. Report anything that asks for money, private videos or your address.</div>
   ${list.length ? list.map(o => `<div class="opp">
@@ -512,10 +527,7 @@ async function submitOpp() {
 function viewAlerts() {
   const list = page.data.notifications;
   return `
-  <div class="hdr">
-    <div class="eyebrow">Activity</div>
-    <h1 class="display">Alerts</h1>
-  </div>
+  <div class="hdr"><h1 class="display">Alerts</h1></div>
   ${list.length ? list.map(n => `<div class="notif">
     <span class="dot ${n.read ? 'off' : ''}"></span>
     <div><div class="tx">${esc(n.body)}</div><div class="tm">${ago(n.at)}</div></div>
@@ -531,13 +543,28 @@ function viewProfile() {
   if (!u.styles.length) missing.push('at least one dance style');
   return `
   <div class="hero">
-    ${faceHTML(u, 'heroface')}
-    <h2 class="display">${esc(u.name)}</h2>
-    ${u.level ? `<div class="eyebrow" style="opacity:.7;margin-top:9px">${esc(u.level)}${u.area ? ' · ' + esc(u.area) : ''}</div>` : ''}
+    <div class="herorow">
+      ${faceHTML(u, 'heroface')}
+      <div class="who">
+        <h2 class="display">${esc(u.name)}</h2>
+        ${missing.length
+          ? `<div class="live" style="color:var(--txt-3)"><i style="background:var(--txt-3)"></i> Hidden from Discover</div>`
+          : `<div class="live"><i></i> Live in Discover</div>`}
+      </div>
+    </div>
+    ${u.level || u.area ? `<div class="eyebrow" style="margin-top:14px">${esc(u.level || '')}${u.level && u.area ? ' · ' : ''}${esc(u.area || '')}</div>` : ''}
     ${u.instagram ? `<div class="ig">@${esc(u.instagram)}</div>` : ''}
-    <div style="margin-top:18px"><button class="btn lime" onclick="go('profile','edit')">Edit profile</button></div>
   </div>
-  ${missing.length ? `<div class="banner" style="margin-top:14px">Your profile is hidden from Discover. Add <b>${missing.join(' and ')}</b> to appear.</div>` : ''}
+  <div class="prow">
+    <button class="btn lime" onclick="go('profile','edit')">Edit profile</button>
+    <button class="btn ghost flat" onclick="shareApp()">Share</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n">${live.length}</div><div class="l">Clips</div></div>
+    <div class="stat"><div class="n hl">${COUNTS.requests}</div><div class="l">Requests</div></div>
+    <div class="stat"><div class="n">${u.styles.length}</div><div class="l">Styles</div></div>
+  </div>
+  ${missing.length ? `<div class="banner" style="margin-top:18px">Your profile is hidden from Discover. Add <b>${missing.join(' and ')}</b> to appear.</div>` : ''}
   ${u.isAdmin ? `<div class="banner">You are an admin. <a href="/admin">Open the moderation queue</a></div>` : ''}
   ${u.clips && u.clips.length ? `<div class="sec" style="padding-top:22px"><h3>Your clips</h3>
     <div class="clipgrid">${u.clips.map(c => clipTileHTML(c, u.name, false)).join('')}</div></div>` : ''}
@@ -549,11 +576,11 @@ function viewProfile() {
   ${u.bio ? `<div class="sec"><h3>About</h3><p>${esc(u.bio)}</p></div>` : ''}
   ${u.collabs.length ? `<div class="sec"><h3>Open to</h3><div class="taglist">${u.collabs.map(s => `<span class="tag lime">${esc(s)}</span>`).join('')}</div></div>` : ''}
   <div class="sec"><h3>What others can see</h3>
-    ${[['instagram', 'Instagram handle and preview'], ['area', 'Area of Bangalore'], ['level', 'Experience level'],
+    ${[['instagram', 'Instagram handle and preview'], ['area', 'Area of Bengaluru'], ['level', 'Experience level'],
        ['bio', 'Short bio'], ['collabs', 'Collaboration interests']]
       .map(([k, l]) => `<div class="tg"><div class="lbl">${l}</div>
         <div class="sw ${u.privacy[k] ? 'on' : ''}" onclick="togglePrivacy('${k}')"><i></i></div></div>`).join('')}
-    <p style="font-size:12.5px;opacity:.55;margin-top:14px;line-height:1.5">Your display name, clips and dance styles are always visible — they are how people find you. STEP never asks for or shows a phone number or a home address, and all location data is stripped from every clip when it is uploaded.</p>
+    <p style="font-size:12.5px;opacity:.55;margin-top:14px;line-height:1.5">Your display name, clips and dance styles are always visible — they are how people find you. Discover Dance BLR never asks for or shows a phone number or a home address, and all location data is stripped from every clip when it is uploaded.</p>
   </div>
   ${BLOCKED.length ? `<div class="sec"><h3>Blocked (${BLOCKED.length})</h3>
     ${BLOCKED.map(b => `<div class="tg"><div class="lbl">${esc(b.name)}</div>
@@ -568,6 +595,16 @@ async function togglePrivacy(k) {
   render();
   try { const r = await apiJson('/api/profile', 'PUT', profilePayload(ME)); ME = r.me }
   catch (e) { toast(e.message); ME.privacy[k] = !ME.privacy[k]; render() }
+}
+/* There are no public profile pages — everything needs a sign-in — so this
+   shares the app itself, which is what an invite actually is. */
+async function shareApp() {
+  const url = location.origin + '/';
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Discover Dance BLR', url }); return }
+    await navigator.clipboard.writeText(url);
+    toast('Invite link copied.');
+  } catch (e) { toast('Could not share the link. It is ' + url) }
 }
 async function unblock(id) {
   try { const r = await apiJson('/api/unblock', 'POST', { target: id }); BLOCKED = r.blocked; render() }
@@ -586,7 +623,7 @@ function viewEdit() {
   const slots = Math.max(0, CFG.maxClips - (draft.clips || []).length);
   return `
   <div class="hdr">
-    <button class="back" style="color:var(--ink);opacity:.6" onclick="draft=null;go('profile')">← Cancel</button>
+    <button class="back" onclick="draft=null;go('profile')">← Cancel</button>
     <h1 class="display" style="margin-top:10px">Your<br>profile</h1>
   </div>
   <div class="sec">
@@ -596,7 +633,7 @@ function viewEdit() {
       ${Array.from({ length: slots }).map(() => `<div class="cliptile add" onclick="pickClip()">
         <div class="play">+<span class="lb">Add clip</span></div></div>`).join('')}
     </div>
-    <div class="hint">Up to ${CFG.maxClipSeconds} seconds each. We shrink every clip under ${CFG.maxClipMb} MB and strip its location data automatically. One clip minimum to appear in Discover.</div>
+    <div class="hint">Up to ${CFG.maxClipSeconds} seconds each. We shrink every clip under ${CFG.maxClipMb} MB. One clip minimum to appear in Discover.</div>
 
     <div class="flabel" style="margin-top:26px">Instagram preview · ${draft.igPosts.length} of ${CFG.maxIgPosts}</div>
     <div class="iggrid">
@@ -621,7 +658,7 @@ function viewEdit() {
         <option value="">Select</option>
         ${CFG.levels.map(l => `<option ${draft.level === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}
       </select></label>
-    <label class="f"><span>Area of Bangalore</span>
+    <label class="f"><span>Area of Bengaluru</span>
       <select class="inp" onchange="draft.area=this.value">
         <option value="">Prefer not to say</option>
         ${CFG.areas.map(a => `<option ${draft.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}
@@ -659,7 +696,7 @@ function openReport(id) { sheet = { kind: 'report', target: id, reason: '', note
 function openBlock(id, name) {
   sheet = {
     kind: 'confirm', title: `Block ${name}?`,
-    sub: 'You will not see each other on STEP. The connection and your conversation are removed. You can undo this from your profile.',
+    sub: 'You will not see each other here. The connection and your conversation are removed. You can undo this from your profile.',
     yes: 'Block', fn: () => doBlock(id)
   };
   renderLayer();
@@ -683,12 +720,17 @@ function renderLayer() {
   if (!sheet) { l.innerHTML = ''; return }
   let inner = '';
 
-  if (sheet.kind === 'multi') {
-    const cur = filters[sheet.key];
-    inner = `<h3>${esc(sheet.title)}</h3><p class="sub">Pick as many as you like.</p>
-      <div class="taglist" style="margin-bottom:20px">${sheet.opts.map(o =>
-        `<button class="chip ${cur.includes(o) ? 'on' : ''}" onclick="togFilter(${attr(o)})">${esc(o)}</button>`).join('')}</div>
-      <button class="btn" onclick="closeSheet(true)">Show results</button>`;
+  if (sheet.kind === 'filters') {
+    const grp = (key, label, opts) => `<div class="grp"><div class="flabel">${label}</div>
+      <div class="taglist">${opts.map(o =>
+        `<button class="chip ${filters[key].includes(o) ? 'on' : ''}" onclick="togFilter('${key}',${attr(o)})">${esc(o)}</button>`).join('')}</div></div>`;
+    inner = `<h3>Filters</h3>
+      <p class="sub">Pick as many as you like. Area only matches dancers who chose to show theirs.</p>
+      ${grp('areas', 'Area', CFG.areas)}
+      ${grp('styles', 'Dance style', CFG.styles)}
+      ${grp('collabs', 'Open to', CFG.collabs)}
+      <button class="btn lime" onclick="closeSheet(true)">Show results</button>
+      <button class="btn ghost" onclick="closeSheet();clearFilters()">Clear all</button>`;
 
   } else if (sheet.kind === 'clip') {
     inner = `<h3>${esc(sheet.name)}</h3><p class="sub">${sheet.hidden ? 'This clip is hidden while it is reviewed.' : 'Dance clip'}</p>
@@ -715,7 +757,7 @@ function renderLayer() {
 
   } else if (sheet.kind === 'oppform') {
     const o = sheet.o;
-    inner = `<h3>Post an opportunity</h3><p class="sub">An audition, gig, workshop, battle or meetup. A person checks it before it appears.</p>
+    inner = `<h3>Post an opportunity</h3><p class="sub">A gig, workshop or event. A person checks it before it appears.</p>
       ${sheet.err ? `<div class="err">${esc(sheet.err)}</div>` : ''}
       <label class="f"><span>Type</span>
         <select class="inp" onchange="sheet.o.kind=this.value">
@@ -748,8 +790,8 @@ function renderLayer() {
 
   l.innerHTML = `<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet">${inner}</div></div>`;
 }
-function togFilter(val) {
-  const a = filters[sheet.key], i = a.indexOf(val);
+function togFilter(key, val) {
+  const a = filters[key], i = a.indexOf(val);
   if (i >= 0) a.splice(i, 1); else a.push(val);
   renderLayer();
 }
@@ -760,9 +802,9 @@ function togOppTag(val) {
   renderLayer();
 }
 function closeSheet(refetch) {
-  const wasMulti = sheet && sheet.kind === 'multi';
+  const wasFilters = sheet && sheet.kind === 'filters';
   sheet = null;
-  if (refetch && wasMulti) reload(); else render();
+  if (refetch && wasFilters) reload(); else render();
 }
 
 boot();
