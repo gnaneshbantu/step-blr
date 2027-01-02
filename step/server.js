@@ -22,7 +22,6 @@ const BASE_URL         = (process.env.BASE_URL || `http://localhost:${PORT}`).re
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const GOOGLE_SECRET    = process.env.GOOGLE_CLIENT_SECRET || '';
 const ADMIN_EMAILS     = (process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
-const ALLOW_TEST_LOGIN = process.env.ALLOW_TEST_LOGIN === '1';
 const MAX_CLIP_MB      = Number(process.env.MAX_CLIP_MB || 5);
 /* How big a raw phone recording we accept before shrinking it. A 30-second
    4K clip off a modern phone is commonly 60-120 MB, so this must be generous
@@ -347,15 +346,6 @@ async function handle(req, res) {
     });
   }
 
-  /* Local testing door. Only works when ALLOW_TEST_LOGIN=1 in .env. */
-  if (p === '/auth/test' && ALLOW_TEST_LOGIN) {
-    const email = clean(url.searchParams.get('email'), 160).toLowerCase();
-    const name = clean(url.searchParams.get('name'), 60) || email.split('@')[0];
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res, 400, 'Add ?email=you@example.com');
-    const user = D.upsertGoogleUser({ sub: 'test:' + email, email, name, picture: null }, ADMIN_EMAILS);
-    return send(res, 302, '', { Location: '/', 'Set-Cookie': makeSessionCookie(user.id) });
-  }
-
   if (p === '/auth/logout') {
     return send(res, 302, '', { Location: '/', 'Set-Cookie': clearSessionCookie() });
   }
@@ -370,7 +360,7 @@ async function handle(req, res) {
   if (p === '/api/config' && method === 'GET') {
     const me = readSession(req);
     return json(res, 200, {
-      googleReady: GOOGLE_READY, testLogin: ALLOW_TEST_LOGIN,
+      googleReady: GOOGLE_READY,
       styles: STYLES, levels: LEVELS, collabs: COLLABS, areas: AREAS,
       oppKinds: OPP_KINDS, reportReasons: REPORT_REASONS,
       maxClips: MAX_CLIPS, maxClipMb: MAX_CLIP_MB, maxClipSeconds: MAX_CLIP_SECONDS,
@@ -710,7 +700,6 @@ server.listen(PORT, HOST, () => {
   console.log(`\n  Discover Dance BLR is running at ${BASE_URL}`);
   console.log(`  Listening on ${HOST}:${PORT}`);
   console.log(`  Google sign-in: ${GOOGLE_READY ? 'configured' : 'NOT configured (see README step 3)'}`);
-  if (ALLOW_TEST_LOGIN) console.log(`  Test login ON: ${BASE_URL}/auth/test?email=you@example.com&name=You`);
   if (ADMIN_EMAILS.length) console.log(`  Admin: ${ADMIN_EMAILS.join(', ')} -> ${BASE_URL}/admin`);
   console.log('');
 });
