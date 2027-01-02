@@ -365,7 +365,7 @@ function showProgress(pct, processing) {
     <div class="ulabel">${processing ? 'Processing your clip…' : 'Uploading… ' + pct + '%'}</div>
     <div class="ubar"><i class="${processing ? 'indet' : ''}"${processing ? '' : ` style="width:${pct}%"`}></i></div>
     <div class="uhint">${processing
-      ? 'Shrinking it and removing location data. This takes a few seconds.'
+      ? 'This usually takes a few seconds.'
       : 'Keep this page open.'}</div>
   </div>`;
 }
