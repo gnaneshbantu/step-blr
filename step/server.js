@@ -150,11 +150,11 @@ const asArray = (v, allowed, max) =>
   (Array.isArray(v) ? v : []).map(String).filter(x => allowed.includes(x)).slice(0, max);
 
 /* Reference lists — the browser reads these so both sides always agree. */
-const STYLES = ['Hip Hop','Contemporary','Bharatanatyam','Kathak','Bollywood','Breaking','Popping','Locking','Krump','House','Salsa','Bachata','Heels','Jazz Funk','Ballet','Afro','Whacking','Semi-classical'];
+const STYLES = ['Hip Hop','Contemporary','Classical','Bollywood','Breaking','Popping','Locking','Krump','House','Salsa','Heels','Jazz Funk','Ballet','Afro','Waacking','Open style'];
 const LEVELS = ['Beginner','Intermediate','Advanced','Professional'];
 const COLLABS = ['Reels & content','Music videos','Competitions & battles','Workshops','Choreography projects','Dance films','Practice partner','Teaching','Flash mobs','Theatre'];
 const AREAS = ['Indiranagar','Koramangala','HSR Layout','Jayanagar','JP Nagar','Whitefield','Malleshwaram','Rajajinagar','Hebbal','Electronic City','Basavanagudi','Banashankari','Bellandur','Yelahanka','Sadashivanagar','Marathahalli'];
-const OPP_KINDS = ['Audition','Casting','Gig','Workshop','Battle','Event','Meetup'];
+const OPP_KINDS = ['Gig','Workshop','Event'];
 const REPORT_REASONS = ['Harassment or abusive messages','Fake profile or impersonation','Clip is sexual or inappropriate','Clip is not this person dancing','Asking for money','Spam or scam opportunity','Something else'];
 
 /* ------------------------------------------------------------------ */
