@@ -104,6 +104,8 @@ select.inp option{background:var(--surface-2);color:var(--txt)}
 
 /* ---------- page header ---------- */
 .hdr{padding:22px 20px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+/* For headers that stack a back link above the title instead of sitting beside it. */
+.hdr.stack{display:block}
 .hdr .sub{font-size:13px;color:var(--txt-2);margin-top:7px}
 .iconbtn{
   width:42px;height:42px;border-radius:var(--r-sm);background:var(--surface);display:flex;
@@ -457,6 +459,23 @@ select.inp option{background:var(--surface-2);color:var(--txt)}
   border-radius:999px;font-size:13.5px;font-weight:600;z-index:70;max-width:88vw;text-align:center;
   box-shadow:0 12px 32px rgba(0,0,0,.5);
 }
+
+/* ---------- upload progress ---------- */
+.uploading{
+  position:fixed;bottom:calc(var(--nav-h) + 18px);left:50%;transform:translateX(-50%);
+  width:calc(100% - 40px);max-width:calc(var(--width) - 40px);
+  background:var(--surface-3);border:1px solid var(--line-2);border-radius:var(--r-md);
+  padding:15px 17px;z-index:70;box-shadow:0 12px 32px rgba(0,0,0,.55);
+}
+.uploading .ulabel{font-size:14.5px;font-weight:700;color:var(--txt)}
+.uploading .ubar{
+  height:6px;border-radius:999px;background:rgba(255,255,255,.1);
+  overflow:hidden;margin:11px 0 9px;
+}
+.uploading .ubar i{display:block;height:100%;border-radius:999px;background:var(--grad);transition:width .25s ease}
+.uploading .ubar i.indet{width:40%;animation:ddb-slide 1.1s ease-in-out infinite}
+@keyframes ddb-slide{0%{margin-left:-40%}100%{margin-left:100%}}
+.uploading .uhint{font-size:11.5px;color:var(--txt-3);line-height:1.45}
 
 /* ---------- admin ---------- */
 .admin{max-width:720px;margin:0 auto;padding:40px 22px 60px}
